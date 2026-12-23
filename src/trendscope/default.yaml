@@ -1,0 +1,106 @@
+# 全部权重/阈值都是「待回测的假设」。自定义时新建 yaml 只写要改的键，用 --config 传入。
+
+regime:
+  weights:                   # 文档第八章评分表，合计必须为 100
+    policy_easing: 5
+    growth_improving: 5
+    fx_rates_calm: 5
+    sp500_above_ma60: 5
+    nasdaq_above_ma60: 5
+    vix_low: 5
+    topix_above_ma200: 10
+    topix_above_ma60: 10
+    topix_above_ma20: 5
+    topix_ma60_rising: 5
+    breadth_ma20: 10
+    new_highs_gt_lows: 5
+    sectors_above_ma20: 5
+    foreign_net_buying: 5
+    up_day_turnover: 5
+    nikkei_vi_low: 5
+    topix_vol_falling: 5
+  # 缺失数据：conservative=按 0 分计；rescale=按可得满分折算成百分制
+  missing: conservative
+  min_coverage: 0.6          # 可得分值占比低于此值时，标记评分不可靠
+  vix_max: 20
+  vix_rise_5d_max: 0.10      # 「近期未明显上升」：5 日涨幅不超过 10%
+  usdjpy_vol_max: 0.12       # 20 日年化波动率
+  us10y_change_max: 0.50     # 20 日变动（百分点）
+  breadth_min: 0.60
+  sectors_min_ratio: 0.6060606060606061 # 严格超过 20/33
+  bands:                     # cap 为文档给出的参考仓位区间，仅作环境提示
+    - {min: 85, name: 强势上涨,   cap: [0.80, 1.00], style: 趋势跟踪}
+    - {min: 70, name: 偏强上涨,   cap: [0.50, 0.80], style: 寻找强势行业}
+    - {min: 55, name: 震荡偏强,   cap: [0.30, 0.50], style: 精选个股}
+    - {min: 40, name: 震荡偏弱,   cap: [0.10, 0.30], style: 谨慎试错}
+    - {min: 25, name: 下降趋势,   cap: [0.00, 0.10], style: 防守为主}
+    - {min: 0,  name: 高风险环境, cap: [0.00, 0.00], style: 暂停普通趋势做多}
+
+sector:
+  rank_weights: {5: 0.25, 20: 0.40, 60: 0.35}
+  strong_pct: 0.6667         # 行业分位 ≥ 此值 = 领先
+  weak_pct: 0.3333
+  top_n: 11                  # 综合排名前 N 也视为可参与
+
+trend:
+  pivot_window: 5            # 分形左右各 5 根，确认延迟 5 日（无未来函数）
+  flat_tolerance: 0.01       # 高低点变化 1% 以内视为持平
+  slope_days: 10
+  breakout_window: 60
+  breakout_volume: 1.5       # 突破日成交量 / 前 20 日均量
+  start_max_age: 10          # 突破后 10 日内算「趋势启动」
+  accel_ret20: 0.20
+  accel_ext_atr: 3.0         # 偏离 MA20 超过 3 个 ATR
+  climax_volume: 1.5         # 高位滞涨：5 日均量 / 60 日均量
+  climax_ret60: 0.25
+  base_drawdown: 0.20
+
+screen:
+  min_turnover: 500000000    # 20 日平均成交额（日元）
+  min_history: 200
+  stages: [2, 3]             # 趋势启动、趋势强化：文档认为最值得参与的两个阶段
+  score_weights: {rs20: 0.25, rs60: 0.30, sector: 0.25, near_high: 0.20}
+  quiet_max_drawdown: 0.08   # 「悄悄上涨」：60 日最大回撤
+  quiet_max_day: 0.05        # 且无单日暴涨
+  atr_invalid: 2.0           # 没有合适前低时，失效价 = 收盘 − 2 ATR
+  max_invalid_pct: 0.12      # 失效价距离过大 → 不算有效买点
+  max_per_sector: 3          # 重点名单中同一行业最多几只，避免表面分散
+  theme_warn: 0.35           # 名单中同一主题占比超过此值时提示
+  focus_size: 10
+
+early:                     # 独立的启动初期预警，不作为开仓许可
+  max_day: 0.03
+  max_5d: 0.05
+  max_20d: 0.08
+  max_60d: 0.12
+  max_from_low: 0.10       # 距近20日最低收盘价
+  max_above_ma20: 0.04
+  max_below_ma60: 0.05
+  near_high: 0.03          # 距此前10个交易日最高价
+  min_volume_ratio: 1.2
+  cooldown: 10
+
+fundamental:
+  availability: observed     # observed 从首次可见日使用，estimated 仅供敏感性分析
+  lag_days: 60               # 估计模式的披露滞后，也用于控制历史快照的新鲜度
+  stale_days: 400
+  min_checks: 3              # 7 项检查中至少可得 3 项才评分（银行没有毛利、库存）
+  improve_min: 0.60          # 改善项占比 ≥ 此值 = 改善
+  weak_max: 0.40             # ≤ 此值 = 走弱
+  revision_min: 0.01         # 一致预期 90 天变化超过 ±1% 才算上调/下调
+
+validate:
+  horizons: [5, 20, 60]
+  cost_bps: 10               # 单边综合成本假设，含手续费与滑点
+
+risk:
+  min_score: 40
+  per_trade: 0.005
+  max_total_risk: 0.03
+  max_stock: 0.10
+  max_sector: 0.25
+  max_theme: 0.35
+  max_positions: 5
+  max_drawdown: 0.10
+  max_day_loss: 0.03
+  lot: 100

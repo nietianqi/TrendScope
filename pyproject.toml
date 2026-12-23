@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trendscope"
+version = "0.2.0"
+description = "日本股市自上而下选股系统（大势→行业→个股→买点→验证）"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pandas>=2.2", "pydantic>=2.6", "PyYAML>=6"]
+
+[project.optional-dependencies]
+data = ["yfinance>=0.2.50"]
+jpx = ["xlrd>=2", "openpyxl>=3.1"]
+dev = ["pytest>=8", "pytest-xdist>=3"]
+
+[project.scripts]
+trendscope = "trendscope.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+trendscope = ["*.yaml", "data/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
